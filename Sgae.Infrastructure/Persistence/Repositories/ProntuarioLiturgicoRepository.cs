@@ -5,7 +5,7 @@ using Sgae.Domain.Repositories;
 namespace Sgae.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Repositório EF Core para Prontuários Litúrgicos de 8 Jogadas.
+/// Implementação EF Core do padrão Repository para ProntuarioLiturgico (PostgreSQL com coluna JSONB para Jogadas).
 /// </summary>
 public class ProntuarioLiturgicoRepository : Repository<ProntuarioLiturgico>, IProntuarioLiturgicoRepository
 {
@@ -16,6 +16,14 @@ public class ProntuarioLiturgicoRepository : Repository<ProntuarioLiturgico>, IP
     public override async Task<ProntuarioLiturgico?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await Context.ProntuariosLiturgicos
+            .Include(p => p.Lead)
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+    }
+
+    public async Task<ProntuarioLiturgico?> GetByIdNoTrackingAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await Context.ProntuariosLiturgicos
+            .AsNoTracking()
             .Include(p => p.Lead)
             .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
@@ -39,5 +47,25 @@ public class ProntuarioLiturgicoRepository : Repository<ProntuarioLiturgico>, IP
             .OrderByDescending(p => p.DataRegistro)
             .ThenByDescending(p => p.AtualizadoEm)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await Context.ProntuariosLiturgicos
+            .AsNoTracking()
+            .AnyAsync(p => p.Id == id, cancellationToken);
+    }
+
+    public async Task<int> CountByLeadIdAsync(Guid leadId, CancellationToken cancellationToken = default)
+    {
+        return await Context.ProntuariosLiturgicos
+            .AsNoTracking()
+            .CountAsync(p => p.LeadId == leadId, cancellationToken);
+    }
+
+    public override void Update(ProntuarioLiturgico entity)
+    {
+        base.Update(entity);
+        Context.Entry(entity).Property(p => p.Jogadas).IsModified = true;
     }
 }

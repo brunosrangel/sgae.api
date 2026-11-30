@@ -15,7 +15,7 @@ public class GetProntuarioByIdQueryHandler : IQueryHandler<GetProntuarioByIdQuer
 
     public async Task<ProntuarioLiturgicoDto?> Handle(GetProntuarioByIdQuery request, CancellationToken cancellationToken)
     {
-        var prontuario = await _prontuarioRepository.GetByIdAsync(request.Id, cancellationToken);
+        var prontuario = await _prontuarioRepository.GetByIdNoTrackingAsync(request.Id, cancellationToken);
         return prontuario == null ? null : ProntuarioLiturgicoDto.FromEntity(prontuario);
     }
 }
