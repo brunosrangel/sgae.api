@@ -18,6 +18,7 @@ try
     builder.Services.AddControllers()
         .AddJsonOptions(options =>
         {
+            options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
             options.JsonSerializerOptions.Converters.Add(new Sgae.Application.Common.JsonConverters.FlexibleEnumConverterFactory());
             options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
         });

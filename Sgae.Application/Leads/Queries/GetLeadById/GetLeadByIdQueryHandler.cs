@@ -27,7 +27,6 @@ public class GetLeadByIdQueryHandler : IQueryHandler<GetLeadByIdQuery, LeadDto?>
     {
         var lead = await _context.Leads
             .AsNoTracking()
-            .Include(l => l.Perfil)
             .Include(l => l.Historico)
             .Include(l => l.CanalCaptacao)
             .FirstOrDefaultAsync(l => l.Id == request.Id, cancellationToken);

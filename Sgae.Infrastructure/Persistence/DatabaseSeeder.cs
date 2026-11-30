@@ -32,7 +32,33 @@ public class DatabaseSeeder
 
         try
         {
-            // Executa a estratégia de coexistência entre migrations EF Core e EnsureCreated de forma tolerante a falhas
+            // Verifica se o banco ainda está completamente vazio (sem tabela Leads) antes de aplicar migrations incrementais
+            var leadsTableExists = false;
+            try
+            {
+                var connection = _context.Database.GetDbConnection();
+                if (connection.State != System.Data.ConnectionState.Open)
+                {
+                    await connection.OpenAsync(cancellationToken);
+                }
+
+                await using var command = connection.CreateCommand();
+                command.CommandText = "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'Leads');";
+                var scalar = await command.ExecuteScalarAsync(cancellationToken);
+                leadsTableExists = scalar is bool exists && exists;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "SGAE Seeder: Não foi possível consultar information_schema.tables; seguindo estratégia padrão.");
+            }
+
+            if (!leadsTableExists)
+            {
+                _logger.LogInformation("SGAE Seeder: Banco inicial detectado. Garantindo criação da estrutura base via EnsureCreatedAsync...");
+                await _context.Database.EnsureCreatedAsync(cancellationToken);
+            }
+
+            // Aplica migrations EF Core pendentes de forma segura
             var hasPendingMigrations = false;
             try
             {
@@ -41,18 +67,13 @@ public class DatabaseSeeder
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "SGAE Seeder: Não foi possível obter migrações pendentes - o projeto pode não conter migrations compiladas ainda.");
+                _logger.LogWarning(ex, "SGAE Seeder: Não foi possível obter migrações pendentes.");
             }
 
             if (hasPendingMigrations)
             {
                 _logger.LogInformation("SGAE Seeder: Aplicando migrações EF Core pendentes de forma segura no PostgreSQL...");
                 await _context.Database.MigrateAsync(cancellationToken);
-            }
-            else
-            {
-                _logger.LogInformation("SGAE Seeder: Nenhuma migração pendente encontrada. Garantindo criação física do banco...");
-                await _context.Database.EnsureCreatedAsync(cancellationToken);
             }
 
             // Garante de forma idempotente a existência de todas as novas colunas e tabelas no banco relacional PostgreSQL
@@ -103,6 +124,28 @@ public class DatabaseSeeder
                         ""CreatedAt"" TIMESTAMP WITH TIME ZONE NOT NULL,
                         ""UpdatedAt"" TIMESTAMP WITH TIME ZONE NULL
                     );
+
+                    DROP TABLE IF EXISTS ""PerfisConsulentes"" CASCADE;
+
+                    CREATE TABLE IF NOT EXISTS ""ProntuariosLiturgicos"" (
+                        ""Id"" UUID PRIMARY KEY,
+                        ""LeadId"" UUID NOT NULL REFERENCES ""Leads""(""Id"") ON DELETE CASCADE,
+                        ""LeadNome"" VARCHAR(200) NULL,
+                        ""DataRegistro"" DATE NOT NULL,
+                        ""Sacerdote"" VARCHAR(150) NOT NULL DEFAULT 'Sidnei Nogueira',
+                        ""Jogadas"" JSONB NOT NULL DEFAULT '[]'::jsonb,
+                        ""InformacoesGerais"" TEXT NOT NULL DEFAULT '',
+                        ""Tratamentos"" TEXT NOT NULL DEFAULT '',
+                        ""CriadoEm"" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+                        ""AtualizadoEm"" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+                        ""CreatedAt"" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+                        ""UpdatedAt"" TIMESTAMP WITH TIME ZONE NULL,
+                        ""IsDeleted"" BOOLEAN NOT NULL DEFAULT FALSE
+                    );
+
+                    CREATE INDEX IF NOT EXISTS ""IX_ProntuariosLiturgicos_LeadId"" ON ""ProntuariosLiturgicos"" (""LeadId"");
+                    CREATE INDEX IF NOT EXISTS ""IX_ProntuariosLiturgicos_LeadId_DataRegistro_AtualizadoEm"" ON ""ProntuariosLiturgicos"" (""LeadId"", ""DataRegistro"" DESC, ""AtualizadoEm"" DESC);
+                    CREATE INDEX IF NOT EXISTS ""IX_ProntuariosLiturgicos_DataRegistro_AtualizadoEm"" ON ""ProntuariosLiturgicos"" (""DataRegistro"" DESC, ""AtualizadoEm"" DESC);
 
                     CREATE TABLE IF NOT EXISTS ""Sacerdotes"" (
                         ""Id"" UUID PRIMARY KEY,

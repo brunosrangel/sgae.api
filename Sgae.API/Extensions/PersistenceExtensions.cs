@@ -33,7 +33,7 @@ public static class PersistenceExtensions
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<ILeadRepository, LeadRepository>();
-        services.AddScoped<IPerfilConsulenteRepository, PerfilConsulenteRepository>();
+        services.AddScoped<IProntuarioLiturgicoRepository, ProntuarioLiturgicoRepository>();
         services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
         services.AddScoped<IAtendimentoEspiritualRepository, AtendimentoEspiritualRepository>();
         services.AddScoped<IAtendimentoRepository, AtendimentoRepository>();

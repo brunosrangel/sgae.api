@@ -8,7 +8,7 @@ public interface IAppDbContext
     DbSet<Lead> Leads { get; }
     DbSet<LeadHistorico> LeadsHistoricos { get; }
     DbSet<Agendamento> Agendamentos { get; }
-    DbSet<PerfilConsulente> PerfisConsulentes { get; }
+    DbSet<ProntuarioLiturgico> ProntuariosLiturgicos { get; }
     DbSet<AtendimentoEspiritual> AtendimentosEspirituais { get; }
     DbSet<Atendimento> Atendimentos { get; }
     DbSet<AnexoAtendimento> AnexosAtendimento { get; }

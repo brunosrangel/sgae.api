@@ -16,7 +16,6 @@ public class LeadRepository : ILeadRepository
     public async Task<Lead?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _context.Leads
-            .Include(l => l.Perfil)
             .Include(l => l.Historico)
             .Include(l => l.CanalCaptacao)
             .FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
@@ -25,7 +24,6 @@ public class LeadRepository : ILeadRepository
     public async Task<IEnumerable<Lead>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await _context.Leads
-            .Include(l => l.Perfil)
             .Include(l => l.Historico)
             .Include(l => l.CanalCaptacao)
             .ToListAsync(cancellationToken);

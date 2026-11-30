@@ -27,7 +27,6 @@ public class GetLeadsWithPaginationQueryHandler : IQueryHandler<GetLeadsWithPagi
     {
         var query = _context.Leads
             .AsNoTracking()
-            .Include(l => l.Perfil)
             .Include(l => l.Historico)
             .Include(l => l.CanalCaptacao)
             .AsQueryable();

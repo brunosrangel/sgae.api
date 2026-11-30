@@ -110,8 +110,8 @@ public class Lead : BaseEntity
     // Relacionamento de Navegação (1-para-N): Um Lead pode ter vários agendamentos no sistema
     public virtual ICollection<Agendamento> Agendamentos { get; private set; } = new List<Agendamento>();
 
-    // Relacionamento de Navegação 1-para-1 com o Perfil do Consulente (Etapa 3 - Perfil)
-    public virtual PerfilConsulente? Perfil { get; private set; }
+    // Relacionamento de Navegação (1-para-N): Um Lead pode possuir múltiplos prontuários litúrgicos (histórico por data)
+    public virtual ICollection<ProntuarioLiturgico> Prontuarios { get; private set; } = new List<ProntuarioLiturgico>();
 
     // Métodos de Negócio (Ricos / DDD)
     public void UpdateDadosPessoais(
@@ -208,12 +208,6 @@ public class Lead : BaseEntity
     {
         var historicoItem = new LeadHistorico(Id, tipo, descricao, data);
         Historico.Add(historicoItem);
-        RegisterUpdate();
-    }
-
-    public void DefinirPerfil(PerfilConsulente perfil)
-    {
-        Perfil = perfil ?? throw new ArgumentNullException(nameof(perfil));
         RegisterUpdate();
     }
 

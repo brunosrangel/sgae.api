@@ -2,7 +2,6 @@ using AutoMapper;
 using Sgae.Application.Agendamentos.DTOs;
 using Sgae.Application.Atendimentos.DTOs;
 using Sgae.Application.Leads.DTOs;
-using Sgae.Application.Perfis.DTOs;
 using Sgae.Application.Sacerdotes.DTOs;
 using Sgae.Domain.Entities;
 
@@ -29,9 +28,6 @@ public class MappingProfile : Profile
             .ForMember(dest => dest.QuantidadeAnexos, opt => opt.MapFrom(src => src.Anexos != null ? src.Anexos.Count : 0))
             .ForMember(dest => dest.Anexos, opt => opt.MapFrom(src => src.Anexos));
 
-        // Mapeamento de PerfilConsulente para PerfilConsulenteDto
-        CreateMap<PerfilConsulente, PerfilConsulenteDto>();
-
         // Mapeamento de AtendimentoEspiritual para AtendimentoEspiritualDto (Atendimentos)
         CreateMap<AtendimentoEspiritual, Sgae.Application.Atendimentos.DTOs.AtendimentoEspiritualDto>()
             .ForMember(dest => dest.Tipo, opt => opt.MapFrom(src => src.Tipo))
@@ -57,8 +53,7 @@ public class MappingProfile : Profile
             .ForMember(dest => dest.DataCadastro, opt => opt.MapFrom(src => src.DataContato))
             .ForMember(dest => dest.CanalCaptacaoNome, opt => opt.MapFrom(src => src.CanalCaptacao != null ? src.CanalCaptacao.Nome : null))
             .ForMember(dest => dest.Origem, opt => opt.MapFrom(src => src.Origem.ToString()))
-            .ForMember(dest => dest.Historico, opt => opt.MapFrom(src => src.Historico))
-            .ForMember(dest => dest.Perfil, opt => opt.MapFrom(src => src.Perfil));
+            .ForMember(dest => dest.Historico, opt => opt.MapFrom(src => src.Historico));
 
         // Mapeamento enriquecido de Agendamento buscando campos da entidade navegacional 'Lead', 'Sacerdote' e 'ServicoConsulta'
         CreateMap<Agendamento, AgendamentoDto>()

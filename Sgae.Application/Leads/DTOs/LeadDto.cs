@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Sgae.Application.Perfis.DTOs;
 
 namespace Sgae.Application.Leads.DTOs;
 
@@ -45,5 +44,4 @@ public class LeadDto
     public string? CanalCaptacaoNome { get; set; }
 
     public List<LeadHistoricoDto> Historico { get; set; } = new();
-    public PerfilConsulenteDto? Perfil { get; set; }
 }

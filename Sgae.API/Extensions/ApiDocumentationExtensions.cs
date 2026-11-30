@@ -24,7 +24,7 @@ public static class ApiDocumentationExtensions
                               "- **Módulo de Autenticação e Segurança (Auth/RBAC)** - Autenticação JWT, Refresh Tokens, troca de senha e gestão de usuários.\n" +
                               "- **Módulo 1: Captação (Leads)** - Registro inicial e controle de captação de consulentes.\n" +
                               "- **Módulo 2: Agendamentos** - Gestão do fluxo de datas, status e valores de consultas.\n" +
-                              "- **Módulo 3: Perfil do Consulente** - Enriquecimento sócio-demográfico e qualificação personalizada.\n" +
+                              "- **Módulo 3: Prontuário Litúrgico (8 Jogadas)** - Registro histórico de consultas de Merindilogun (8 jogadas por data) vinculados aos consulentes.\n" +
                               "- **Módulo 4: Atendimento Espiritual e Acompanhamento** - Registro de atendimentos e monitoramento continuado de evolução.\n\n" +
                               "### 🔐 Como Autenticar no Swagger:\n" +
                               "1. Realize uma requisição no endpoint `POST /api/auth/login` informando e-mail e senha.\n" +
@@ -60,8 +60,8 @@ public static class ApiDocumentationExtensions
                         return new[] { "1. Módulo de Captação (Leads)" };
                     if (controllerName.Contains("Agendamento", StringComparison.OrdinalIgnoreCase))
                         return new[] { "2. Módulo de Agendamentos" };
-                    if (controllerName.Contains("Perfil", StringComparison.OrdinalIgnoreCase))
-                        return new[] { "3. Módulo de Perfil do Consulente" };
+                    if (controllerName.Contains("Prontuario", StringComparison.OrdinalIgnoreCase))
+                        return new[] { "3. Módulo de Prontuário Litúrgico (8 Jogadas)" };
                     if (controllerName.Contains("Atendimento", StringComparison.OrdinalIgnoreCase) ||
                         controllerName.Contains("Acompanhamento", StringComparison.OrdinalIgnoreCase) ||
                         controllerName.Contains("Spiritual", StringComparison.OrdinalIgnoreCase))

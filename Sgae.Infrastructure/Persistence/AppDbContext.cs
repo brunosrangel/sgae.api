@@ -17,7 +17,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<Lead> Leads => Set<Lead>();
     public DbSet<LeadHistorico> LeadsHistoricos => Set<LeadHistorico>();
     public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
-    public DbSet<PerfilConsulente> PerfisConsulentes => Set<PerfilConsulente>();
+    public DbSet<ProntuarioLiturgico> ProntuariosLiturgicos => Set<ProntuarioLiturgico>();
     public DbSet<AtendimentoEspiritual> AtendimentosEspirituais => Set<AtendimentoEspiritual>();
     public DbSet<Atendimento> Atendimentos => Set<Atendimento>();
     public DbSet<AnexoAtendimento> AnexosAtendimento => Set<AnexoAtendimento>();
@@ -285,41 +285,89 @@ public class AppDbContext : DbContext, IAppDbContext
             builder.HasQueryFilter(a => !a.IsDeleted);
         });
 
-        // Configuração Estrita da Entidade PerfilConsulente (Etapa 3)
-        modelBuilder.Entity<PerfilConsulente>(builder =>
+        // Configuração Estrita da Entidade ProntuarioLiturgico (Prontuário Litúrgico de 8 Jogadas — relação 1:N com Lead)
+        modelBuilder.Entity<ProntuarioLiturgico>(builder =>
         {
-            builder.ToTable("PerfisConsulentes");
+            builder.ToTable("ProntuariosLiturgicos");
 
             builder.HasKey(p => p.Id);
 
-            builder.Property(p => p.Idade)
+            builder.Property(p => p.LeadId)
                 .IsRequired();
 
-            builder.Property(p => p.FaixaEtaria)
-                .HasMaxLength(50)
+            builder.Property(p => p.LeadNome)
+                .HasMaxLength(200)
+                .IsRequired(false);
+
+            builder.Property(p => p.DataRegistro)
+                .HasColumnType("date")
                 .IsRequired();
 
-            builder.Property(p => p.Genero)
-                .HasMaxLength(50)
+            builder.Property(p => p.Sacerdote)
+                .HasMaxLength(150)
+                .IsRequired()
+                .HasDefaultValue(ProntuarioLiturgico.SacerdotePadrao);
+
+            var jogadasJsonOptions = new System.Text.Json.JsonSerializerOptions
+            {
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+                PropertyNameCaseInsensitive = true
+            };
+
+            var jogadasComparer = new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<ProntuarioJogada>>(
+                (c1, c2) => c1 != null && c2 != null ? c1.SequenceEqual(c2) : c1 == c2,
+                c => c.Aggregate(0, (a, v) => HashCode.Combine(a, v.GetHashCode())),
+                c => c.Select(j => new ProntuarioJogada(j.Numero, j.Odu, j.Polaridade, j.Observacao, j.Pergunta)).ToList()
+            );
+
+            builder.Property(p => p.Jogadas)
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    v => System.Text.Json.JsonSerializer.Serialize(
+                        ProntuarioLiturgico.NormalizarJogadas(v),
+                        jogadasJsonOptions),
+                    v => string.IsNullOrWhiteSpace(v)
+                        ? ProntuarioLiturgico.CriarJogadasVazias()
+                        : ProntuarioLiturgico.NormalizarJogadas(
+                            System.Text.Json.JsonSerializer.Deserialize<List<ProntuarioJogada>>(v, jogadasJsonOptions))
+                )
+                .IsRequired()
+                .HasDefaultValueSql("'[]'::jsonb")
+                .Metadata.SetValueComparer(jogadasComparer);
+
+            builder.Property(p => p.InformacoesGerais)
+                .HasColumnType("text")
+                .IsRequired()
+                .HasDefaultValue(string.Empty);
+
+            builder.Property(p => p.Tratamentos)
+                .HasColumnType("text")
+                .IsRequired()
+                .HasDefaultValue(string.Empty);
+
+            builder.Property(p => p.CriadoEm)
                 .IsRequired();
 
-            builder.Property(p => p.Profissao)
-                .HasMaxLength(100)
+            builder.Property(p => p.AtualizadoEm)
                 .IsRequired();
 
-            builder.Property(p => p.Escolaridade)
-                .HasMaxLength(100)
-                .IsRequired();
-
-            builder.Property(p => p.EstadoCivil)
-                .HasMaxLength(50)
-                .IsRequired();
-
-            // Relacionamento 1-para-1 entre Lead e PerfilConsulente
+            // Relacionamento 1-para-N entre Lead e ProntuarioLiturgico com ON DELETE CASCADE
             builder.HasOne(p => p.Lead)
-                .WithOne(l => l.Perfil)
-                .HasForeignKey<PerfilConsulente>(p => p.LeadId)
-                .OnDelete(DeleteBehavior.Cascade); // Se o Lead for removido, o perfil também é
+                .WithMany(l => l.Prontuarios)
+                .HasForeignKey(p => p.LeadId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Índices para consulta por consulente e ordenação decrescente por data de registro / atualização
+            builder.HasIndex(p => p.LeadId)
+                .HasDatabaseName("IX_ProntuariosLiturgicos_LeadId");
+
+            builder.HasIndex(p => new { p.LeadId, p.DataRegistro, p.AtualizadoEm })
+                .IsDescending(false, true, true)
+                .HasDatabaseName("IX_ProntuariosLiturgicos_LeadId_DataRegistro_AtualizadoEm");
+
+            builder.HasIndex(p => new { p.DataRegistro, p.AtualizadoEm })
+                .IsDescending(true, true)
+                .HasDatabaseName("IX_ProntuariosLiturgicos_DataRegistro_AtualizadoEm");
 
             builder.HasQueryFilter(p => !p.IsDeleted);
         });
